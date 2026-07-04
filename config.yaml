@@ -69,3 +69,6 @@ sentiment:
   backend: transformer
   model_dir: models/distilbert-sentiment
   neutral_band: 0.45
+summary:
+  backend: llm
+  ollama_model: phi3:mini

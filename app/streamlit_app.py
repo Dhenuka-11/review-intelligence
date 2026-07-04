@@ -2,21 +2,19 @@
 
 Run:
     streamlit run app/streamlit_app.py
-
-Pick a product with enough reviews -> see per-aspect sentiment, a grounded
-summary with real snippets, and the trust score with flagged reviews.
 """
 from __future__ import annotations
 
 import sys
 from pathlib import Path
 
+import altair as alt
 import pandas as pd
 import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from src import config                         # noqa: E402
-from src.aggregate import verdict_for_product  # noqa: E402
+from src import config                          # noqa: E402
+from src.aggregate import verdict_for_product   # noqa: E402
 from src.models.fake_detect import trust_score  # noqa: E402
 
 
@@ -28,12 +26,15 @@ def load_clean() -> pd.DataFrame:
     return pd.read_parquet(path)
 
 
+def tone(v: float) -> str:
+    return "positive" if v > 0.05 else "negative" if v < -0.05 else "neutral"
+
+
 st.set_page_config(page_title="Review Intelligence", layout="wide")
 st.title("Is this actually worth buying?")
 
 df = load_clean()
 
-# products with enough reviews to say something meaningful
 counts = df["parent_asin"].value_counts()
 choices = counts[counts >= 10].index.tolist()
 if not choices:
@@ -49,10 +50,29 @@ if asin:
     with c1:
         st.subheader("Per-aspect sentiment")
         if v.aspects:
-            chart_df = pd.DataFrame(
-                {"aspect": list(v.aspects), "sentiment": list(v.aspects.values())}
+            cdf = pd.DataFrame({"aspect": list(v.aspects), "sentiment": list(v.aspects.values())})
+            cdf = cdf.sort_values("sentiment")           # worst-first (leftmost)
+            cdf["tone"] = cdf["sentiment"].apply(tone)
+            order = cdf["aspect"].tolist()
+            chart = (
+                alt.Chart(cdf)
+                .mark_bar()
+                .encode(
+                    x=alt.X("aspect:N", sort=order, title=None),
+                    y=alt.Y("sentiment:Q", scale=alt.Scale(domain=[-1, 1]), title="sentiment"),
+                    color=alt.Color(
+                        "tone:N",
+                        scale=alt.Scale(
+                            domain=["positive", "neutral", "negative"],
+                            range=["#2e9e5b", "#9aa0a6", "#d1453b"],
+                        ),
+                        legend=None,
+                    ),
+                    tooltip=["aspect", alt.Tooltip("sentiment:Q", format="+.2f")],
+                )
+                .properties(height=320)
             )
-            st.bar_chart(chart_df.set_index("aspect"))
+            st.altair_chart(chart, use_container_width=True)
         else:
             st.caption("No aspect mentions found for this product.")
 
@@ -61,8 +81,10 @@ if asin:
 
     with c2:
         st.subheader("What people actually say")
-        for aspect, snippet in v.summary:
-            st.markdown(f"**{aspect}** — {snippet}")
+        rank = {a: i for i, a in enumerate(order)} if v.aspects else {}
+        for aspect, snippet in sorted(v.summary, key=lambda kv: rank.get(kv[0], 99)):
+            emoji = {"positive": "🟢", "negative": "🔴", "neutral": "⚪"}[tone(v.aspects.get(aspect, 0))]
+            st.markdown(f"{emoji} **{aspect}** — {snippet}")
 
     with st.expander("Flagged reviews (low trust)"):
         prod = df[df["parent_asin"] == asin].copy()

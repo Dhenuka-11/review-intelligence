@@ -14,6 +14,7 @@ import pandas as pd
 from src.models.aspect_sentiment import get_aspect_model
 from src.models.fake_detect import trust_score
 from src.models.summarize import extractive_summary
+from src.models.llm_summary import grounded_summary
 
 
 @dataclass
@@ -48,7 +49,11 @@ def verdict_for_product(df: pd.DataFrame, asin: str, trust_floor: float = 0.4) -
         a: sum(v * w for v, w in pairs) / sum(w for _, w in pairs)
         for a, pairs in agg.items() if pairs
     }
-    summary = extractive_summary(used["review"].tolist()).lines
+    review_list = used["review"].tolist()
+    if config.load_config().get("summary", {}).get("backend") == "llm":
+        summary = grounded_summary(review_list).lines
+    else:
+        summary = extractive_summary(review_list).lines
 
     return ProductVerdict(
         parent_asin=asin,
