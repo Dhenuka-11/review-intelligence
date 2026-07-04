@@ -1,0 +1,30 @@
+# --- core data ---
+pandas>=2.1
+pyarrow>=14.0          # parquet
+duckdb>=0.10           # fast local queries over parquet
+pyyaml>=6.0
+tqdm>=4.66
+
+# --- dataset access ---
+datasets>=2.18         # HuggingFace loader (streaming)
+
+# --- stage 4a: aspect sentiment ---
+vaderSentiment>=3.3.2  # lexicon baseline
+scikit-learn>=1.4      # tf-idf + logistic baseline, metrics
+# transformers>=4.40   # uncomment for the DistilBERT upgrade
+# torch>=2.2
+
+# --- stage 4b: grounded summary ---
+sentence-transformers>=2.6   # embeddings for extractive centroids
+# (LLM summary layer calls the Anthropic API or a local Ollama model)
+
+# --- stage 4c: fake detection ---
+xgboost>=2.0
+
+# --- stage 6: product layer ---
+streamlit>=1.33
+altair>=5.2            # charts inside streamlit
+
+# --- dev ---
+pytest>=8.0
+ruff>=0.4             # lint + format

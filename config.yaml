@@ -1,0 +1,37 @@
+# Central config. Every stage reads from here so nothing is hard-coded.
+
+dataset:
+  hf_repo: "McAuley-Lab/Amazon-Reviews-2023"
+  # Category drives which slice you pull. Small = fast dev, big = real project.
+  # Small starter: All_Beauty (~700k). Target: Electronics (large).
+  category: "All_Beauty"
+  max_reviews: 50000        # cap for streaming download; null = full category
+  min_review_chars: 20      # drop reviews shorter than this after cleaning
+  language: "en"
+
+paths:
+  raw: "data/raw"
+  interim: "data/interim"
+  processed: "data/processed"
+
+split:
+  strategy: "time"          # time-aware split (train on older, test on newer)
+  test_frac: 0.2
+  val_frac: 0.1
+
+# Aspect taxonomy the sentiment track scores against.
+# Each aspect maps to seed keywords used by the baseline; the transformer
+# upgrade learns these instead of matching them.
+aspects:
+  scent:      ["smell", "scent", "fragrance", "aroma", "perfume", "odor", "smells"]
+  texture:    ["texture", "feel", "smooth", "greasy", "sticky", "creamy", "consistency", "absorbs"]
+  results:    ["works", "effective", "results", "skin", "hair", "moisture", "dry", "soft", "irritation", "breakout"]
+  value:      ["price", "value", "worth", "money", "expensive", "cheap", "deal"]
+  packaging:  ["packaging", "bottle", "container", "pump", "leak", "spill", "cap"]
+
+fake_detection:
+  # Amazon has no ground-truth fake label. These are the weak signals we engineer.
+  # Swap to YelpZip/YelpNYC if you want a labeled benchmark instead.
+  weak_signals: ["duplicate_text", "rating_burst", "unverified", "rating_deviation", "short_extreme"]
+
+seed: 42

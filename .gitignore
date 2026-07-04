@@ -1,0 +1,24 @@
+# data is large + reproducible via the download script — never commit it
+data/raw/*
+data/interim/*
+data/processed/*
+!data/**/.gitkeep
+
+# models / artifacts
+models/
+*.pt
+*.pkl
+*.joblib
+mlruns/
+
+# python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.ipynb_checkpoints/
+.pytest_cache/
+.ruff_cache/
+
+# env / secrets
+.env
