@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 
 import pandas as pd
 
-from src.models.aspect_sentiment import BaselineAspectSentiment
+from src.models.aspect_sentiment import get_aspect_model
 from src.models.fake_detect import trust_score
 from src.models.summarize import extractive_summary
 
@@ -20,7 +20,7 @@ from src.models.summarize import extractive_summary
 class ProductVerdict:
     parent_asin: str
     n_reviews: int
-    trust: float                                   # mean trust of used reviews
+    trust: float
     aspects: dict[str, float] = field(default_factory=dict)
     summary: list[tuple[str, str]] = field(default_factory=list)
 
@@ -32,13 +32,12 @@ def verdict_for_product(df: pd.DataFrame, asin: str, trust_floor: float = 0.4) -
 
     prod["trust"] = trust_score(prod)
     used = prod[prod["trust"] >= trust_floor]
-    if used.empty:                                  # everything looked fake — keep top-trust
+    if used.empty:
         used = prod.sort_values("trust", ascending=False).head(max(3, len(prod) // 5))
 
-    # weight = helpfulness * trust (shift helpful by 1 so 0-vote reviews still count)
     used = used.assign(weight=(used.get("helpful_vote", 0) + 1) * used["trust"])
 
-    model = BaselineAspectSentiment()
+    model = get_aspect_model()
     agg: dict[str, list[tuple[float, float]]] = {}
     for _, row in used.iterrows():
         s = model.score_review(row["review"])
