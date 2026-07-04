@@ -11,6 +11,8 @@ from dataclasses import dataclass, field
 
 import pandas as pd
 
+from src import config
+
 from src.models.aspect_sentiment import get_aspect_model
 from src.models.fake_detect import trust_score
 from src.models.summarize import extractive_summary
